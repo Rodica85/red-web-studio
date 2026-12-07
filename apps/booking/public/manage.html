@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your booking</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <style>
+    body { margin: 0; background: #f5f0e8; color: #1d1916; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+    .card { max-width: 440px; margin: 30px auto; background: #fbf8f3; border: 1px solid #e4dccf; border-radius: 16px; padding: 24px; }
+    h1 { font-size: 24px; margin: 0 0 4px; } .muted { color: #706860; }
+    .recap { background: #f3ede4; border-radius: 12px; padding: 14px 16px; margin: 18px 0; }
+    .recap div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; } .recap span { color: #706860; } .recap b { text-align: right; }
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #e3efe1; color: #2f5b2a; }
+    .tag.off { background: #f3dddc; color: #8a2f2c; }
+    button, a.btn { display: inline-block; border: 0; border-radius: 999px; padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .danger { background: #b0413e; color: #fff; } .ghost { background: #fff; color: #1d1916; border: 1px solid #d8cfc2; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; } .err { color: #b0413e; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card"><p class="muted">Loading your booking…</p></div>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search), id = q.get("b"), t = q.get("t");
+      var card = document.getElementById("card");
+      var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+      var pad = function (n) { return String(n).padStart(2, "0"); };
+      var hhmm = function (m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+      var pounds = function (p) { return "£" + (p / 100).toFixed(p % 100 ? 2 : 0); };
+      var day = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }); };
+      var base = "/api/bookings/" + encodeURIComponent(id || "x");
+      var tq = "?t=" + encodeURIComponent(t || "");
+
+      function load() {
+        fetch(base + tq).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (res) {
+          if (!res.ok) { card.innerHTML = "<h1>Booking not found</h1><p class='muted'>Please check the link, or call the salon.</p>"; return; }
+          render(res.d);
+        });
+      }
+
+      function render(b) {
+        var status = b.status === "confirmed" ? "<span class='tag'>Confirmed</span>"
+          : b.status === "pending" ? "<span class='tag off'>Waiting for deposit</span>" : "<span class='tag off'>Cancelled</span>";
+        var depositLine = b.deposit_status === "paid" ? "<div><span>Deposit</span><b>" + pounds(b.deposit_pence) + " paid</b></div>"
+          : b.deposit_status === "refunded" ? "<div><span>Deposit</span><b>" + pounds(b.deposit_pence) + " refunded</b></div>" : "";
+        var policy = b.deposit_status === "paid"
+          ? (b.refundable ? "If you cancel now, your " + pounds(b.deposit_pence) + " deposit is refunded to your card."
+            : "It's less than " + b.salon.cancel_hours + " hours before your appointment, so the deposit can't be refunded.")
+          : "";
+        card.innerHTML = "<h1>" + esc(b.salon.name) + "</h1><div>" + status + "</div>" +
+          "<div class='recap'><div><span>Service</span><b>" + esc(b.service) + "</b></div><div><span>With</span><b>" + esc(b.staff) + "</b></div>" +
+          "<div><span>When</span><b>" + day(b.date) + ", " + hhmm(b.start_min) + "</b></div><div><span>Price</span><b>" + pounds(b.price_pence) + "</b></div>" +
+          depositLine + "<div><span>Where</span><b>" + esc(b.salon.address) + "</b></div></div>" +
+          (b.can_cancel ? "<p class='muted'>" + esc(policy) + "</p><div class='row'><button class='danger' id='cancel'>Cancel my booking</button>" +
+            "<a class='btn ghost' href='" + base + "/calendar.ics" + tq + "'>Add to calendar</a></div>" : "") +
+          (b.salon.phone ? "<p class='muted'>To change the time, call <a href='tel:" + esc(b.salon.phone) + "'>" + esc(b.salon.phone) + "</a>.</p>" : "") +
+          "<p class='err' id='err'></p>";
+        var c = document.getElementById("cancel");
+        if (c) c.onclick = function () {
+          if (c.dataset.sure !== "1") { c.dataset.sure = "1"; c.textContent = "Tap again to cancel"; return; }
+          c.disabled = true; c.textContent = "Cancelling…";
+          fetch(base + "/cancel" + tq, { method: "POST" }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (res) {
+            if (!res.ok) { document.getElementById("err").textContent = res.d.error || "Could not cancel."; c.disabled = false; c.textContent = "Cancel my booking"; return; }
+            load();
+          });
+        };
+      }
+      load();
+    })();
+  </script>
+</body>
+</html>

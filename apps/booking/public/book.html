@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book an appointment</title>
+  <meta name="robots" content="noindex">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f0e8; color: #1d1916;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; padding: 24px; }
+    h1 { font-size: 30px; margin: 0 0 6px; } p { color: #706860; margin: 0 0 22px; }
+    button { background: #1d1916; color: #fff; border: 0; border-radius: 999px; padding: 14px 28px; font: inherit; font-weight: 600; cursor: pointer; }
+    footer { margin-top: 40px; font-size: 12px; color: #9a9188; } footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="name">Book an appointment</h1>
+    <p id="addr"></p>
+    <button data-rb-book id="cta">Book now</button>
+    <footer>Online booking by <a href="https://www.redwebstudio.com" rel="noopener">RED Web Studio</a></footer>
+  </main>
+  <script>
+    (function () {
+      var slug = location.pathname.split("/").filter(Boolean)[1] || "";
+      fetch("/api/salons/" + encodeURIComponent(slug)).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+        if (!c) { document.getElementById("name").textContent = "Salon not found"; document.getElementById("cta").remove(); return; }
+        document.title = "Book at " + c.name;
+        document.getElementById("name").textContent = c.name;
+        document.getElementById("addr").textContent = c.address || "";
+        document.getElementById("cta").style.background = c.accent || "#1d1916";
+      });
+      var s = document.createElement("script");
+      s.src = "/widget.js";
+      s.dataset.salon = slug;
+      s.dataset.autoOpen = "";
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

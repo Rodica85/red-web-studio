@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salon dashboard</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { --ink: #1d1916; --muted: #706860; --line: #e4dccf; --paper: #fbf8f3; --bg: #f3efe9; --accent: #1d1916; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; }
+    button, input, select { font: inherit; color: inherit; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 18px; }
+    .btn { background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+    .btn.ghost { background: #fff; color: var(--ink); border: 1px solid #d8cfc2; } .btn.danger { background: #b0413e; } .btn.small { padding: 8px 14px; font-size: 14px; }
+    .icon { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 18px; }
+    .top { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .top .wrap { display: flex; align-items: center; gap: 12px; height: 62px; }
+    .top .name { font-weight: 700; font-size: 18px; flex: 1; } .top .who { color: var(--muted); font-size: 14px; }
+    .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 20px 0 14px; }
+    .bar h1 { font-size: 26px; margin: 0 auto 0 0; }
+    .bar input[type=date] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; background: var(--ink); color: #fff; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+    .mstats small { display: block; color: #d9c3a0; font-size: 13px; line-height: 1.3; } .mstats b { display: block; font-size: 28px; }
+    .mstats p { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; color: #cfc6bb; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    .stat small { color: var(--muted); font-size: 13px; } .stat b { display: block; font-size: 26px; }
+    .notice { background: #fff6e0; border: 1px solid #ecd9a6; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+    .cal { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .cal-head, .cal-body { display: grid; }
+    .cal-head { border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 3; }
+    .cal-head div { padding: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .times { position: relative; border-right: 1px solid var(--line); }
+    .times span { position: absolute; right: 6px; font-size: 11px; color: var(--muted); transform: translateY(-50%); }
+    .col { position: relative; border-right: 1px solid var(--line); cursor: copy; } .col:last-child { border-right: 0; }
+    .appt { position: absolute; left: 4px; right: 4px; border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.25; color: #fff;
+      overflow: hidden; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .appt b { display: block; font-size: 12.5px; padding-right: 12px; }
+    .appt .tag { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #f0c75e; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+    .appt.block { background: repeating-linear-gradient(135deg, #d9d2c8 0 6px, #e8e2da 6px 12px) !important; color: var(--ink); }
+    .appt.pending { opacity: .55; border: 2px dashed #fff; }
+    .now { position: absolute; left: 0; right: 0; height: 2px; background: #d9534f; z-index: 2; pointer-events: none; }
+    .closed { padding: 60px 20px; text-align: center; color: var(--muted); }
+    .hint { font-size: 13px; color: var(--muted); margin: 10px 2px 40px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .modal { position: fixed; inset: 0; background: rgba(30,28,25,.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal.open { display: flex; }
+    .card { background: var(--paper); border-radius: 16px; width: 100%; max-width: 430px; padding: 22px; max-height: 92vh; overflow-y: auto; }
+    .card h3 { font-size: 22px; margin: 0 0 14px; }
+    .recap { background: #f3ede4; border-radius: 12px; padding: 12px 14px; }
+    .recap div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; } .recap span { color: var(--muted); } .recap b { text-align: right; }
+    .field { margin-bottom: 10px; } .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 9px 10px; border: 1px solid #d8cfc2; border-radius: 10px; background: #fff; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+    .seg { display: flex; background: #ece5da; border-radius: 999px; padding: 4px; margin-bottom: 14px; }
+    .seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .seg button.on { background: #fff; color: var(--ink); }
+    .err { color: #b0413e; font-size: 14px; min-height: 18px; margin: 6px 0 0; }
+    .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px;
+      border-radius: 12px; font-size: 14px; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .login { max-width: 380px; margin: 12vh auto; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
+    .login h1 { font-size: 24px; margin: 0 0 4px; } .login p { color: var(--muted); margin: 0 0 18px; }
+    .login .btn { width: 100%; margin-top: 8px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: 1fr 1fr; } .mstats b { font-size: 22px; } .top .who { display: none; } .bar h1 { width: 100%; font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="login" id="login" hidden>
+    <h1>Salon dashboard</h1>
+    <p>Log in to see your bookings.</p>
+    <form id="login-form">
+      <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+      <p class="err" id="l-err"></p>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <div class="top"><div class="wrap">
+      <div class="name" id="salon-name"></div>
+      <div class="who" id="who"></div>
+      <button class="btn small" id="add-btn">+ New</button>
+      <button class="btn small ghost" id="logout">Log out</button>
+    </div></div>
+    <div class="wrap">
+      <div class="bar">
+        <h1 id="day-title"></h1>
+        <button class="icon" id="prev" aria-label="Previous day">‹</button>
+        <button class="btn small ghost" id="today">Today</button>
+        <button class="icon" id="next" aria-label="Next day">›</button>
+        <input type="date" id="pick" aria-label="Pick a date">
+      </div>
+      <div id="notices"></div>
+      <div class="mstats" id="month"></div>
+      <div class="stats" id="stats"></div>
+      <div class="cal" id="cal"></div>
+      <div class="hint">
+        <span><span class="dot" style="background:#f0c75e"></span> booked online</span>
+        <span>Faded = waiting for deposit</span>
+        <span>Tap an empty slot to add a phone booking or block time. Tap a booking for details.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal"><div class="card" id="modal-card"></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

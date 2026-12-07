@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "red-booking",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "account_id": "cf385e19092648b24adc23d46db6fe3d",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/book/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "red-booking",
+      // Live database (Western Europe).
+      "database_id": "0493f92f-4c89-4f93-9b5c-a04846f7e53b"
+    }
+  ],
+  // Hourly: release unpaid holds, send next-day SMS reminders (10:00–20:00 salon time).
+  "triggers": { "crons": ["0 * * * *"] }
+  // Secrets (set with `wrangler secret put`, never in this file):
+  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET               deposits (Stripe Connect platform account)
+  //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM     SMS confirmations and reminders
+}
