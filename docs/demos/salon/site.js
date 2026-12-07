@@ -49,6 +49,7 @@ function renderPage() {
 
 /* ---------- booking flow ---------- */
 const STEPS = ["Choose a service", "Choose a stylist", "Pick a time", "Your details", "Booked"];
+const pounds = (n) => `£${n}`;
 const B = { step: 1, service: null, staff: "any", date: null, slot: null, booking: null };
 const ov = document.getElementById("booking");
 const body = document.getElementById("bk-body");
@@ -167,18 +168,40 @@ function stepDetails() {
       <div><span>When</span><b>${niceDate(B.date, { weekday: "short", day: "numeric", month: "short" })}, ${minToTime(B.slot.start)}</b></div>
       <div><span>Stylist</span><b>${getStaff(B.slot.staff).name}</b></div>
       <div><span>Duration</span><b>${durLabel(sv.dur)}</b></div>
-      <div><span>Price</span><b>£${sv.price}, pay in salon</b></div>
+      <div><span>Price</span><b>£${sv.price}</b></div>
+      <div><span>Deposit today</span><b>${pounds(depositFor(sv.price))}, rest in salon</b></div>
     </div>
     <form id="bk-form" novalidate>
       <div class="field"><label for="f-name">Full name</label><input id="f-name" autocomplete="name" required></div>
       <div class="field"><label for="f-phone">Mobile number</label><input id="f-phone" type="tel" autocomplete="tel" required placeholder="07…"></div>
       <div class="field"><label for="f-email">Email (optional)</label><input id="f-email" type="email" autocomplete="email"></div>
       <div class="field"><label for="f-notes">Anything we should know? (optional)</label><textarea id="f-notes" rows="2"></textarea></div>
-      <label class="check"><input type="checkbox" id="f-sms" checked> Text me a reminder the day before</label>
-      <label class="check"><input type="checkbox" id="f-terms"> I agree to the 24-hour cancellation policy</label>
+      <label class="check"><input type="checkbox" id="f-new"> This is my first visit</label>
+      <label class="check"><input type="checkbox" id="f-sms" checked> Send me a WhatsApp reminder the day before</label>
+      <label class="check"><input type="checkbox" id="f-terms"> I agree to the cancellation policy: the deposit is refunded if I cancel at least 24 hours before</label>
       <p id="f-err" style="color:#b0413e;font-size:14px;min-height:20px;margin:8px 0 0"></p>
     </form>`;
-  summary("Confirm booking", true, submit);
+  summary(`Pay ${pounds(depositFor(sv.price))} deposit`, true, submit);
+}
+
+// Simulated card payment: no card fields, nothing is charged.
+function stepPay(onPaid) {
+  const sv = getService(B.service), dep = depositFor(sv.price);
+  body.innerHTML = `
+    <div class="pay">
+      <div class="pay-amt"><small>Deposit to Willow &amp; Thames</small><b>${pounds(dep)}</b></div>
+      <p>Secures your ${esc(sv.name.toLowerCase())} on ${niceDate(B.date, { weekday: "short", day: "numeric", month: "short" })} at ${minToTime(B.slot.start)}. The remaining ${pounds(sv.price - dep)} is paid in the salon.</p>
+      <button class="btn pay-btn" id="pay-go">Pay ${pounds(dep)} securely</button>
+      <div class="pay-note">Demo only: no card details are asked for and nothing is charged. In the real version this is a secure card or Apple Pay / Google Pay payment, and the money goes straight to the salon's account.</div>
+    </div>`;
+  foot.style.display = "none";
+  document.getElementById("bk-title").textContent = "Pay deposit";
+  body.scrollTop = 0;
+  document.getElementById("pay-go").onclick = (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Processing…";
+    setTimeout(onPaid, 1100);
+  };
 }
 
 function submit() {
@@ -194,14 +217,24 @@ function submit() {
     B.slot = null;
     return setTimeout(() => go(3), 1200);
   }
-  B.booking = {
+  const booking = {
     id: uid(), type: "booking", date: B.date, start: B.slot.start, dur: sv.dur, staff: B.slot.staff, service: sv.id,
     name: v("f-name"), phone: v("f-phone"), email: v("f-email"), notes: v("f-notes"),
-    sms: document.getElementById("f-sms").checked, source: "website", created: new Date().toISOString(),
+    sms: document.getElementById("f-sms").checked, newClient: document.getElementById("f-new").checked,
+    deposit: depositFor(sv.price), source: "website",
   };
-  all.push(B.booking);
-  saveBookings(all);
-  go(5);
+  stepPay(() => {
+    const latest = loadBookings();
+    if (!isFree(latest, booking.date, booking.staff, booking.start, booking.dur)) {
+      B.slot = null;
+      return go(3);
+    }
+    booking.created = new Date().toISOString();
+    B.booking = booking;
+    latest.push(booking);
+    saveBookings(latest);
+    go(5);
+  });
 }
 
 function stepDone() {
@@ -214,10 +247,18 @@ function stepDone() {
       <div class="recap" style="text-align:left">
         <div><span>Service</span><b>${esc(sv.name)}</b></div>
         <div><span>Stylist</span><b>${getStaff(b.staff).name}</b></div>
-        <div><span>Price</span><b>£${sv.price}</b></div>
+        <div><span>Deposit paid</span><b>${pounds(b.deposit)}</b></div>
+        <div><span>To pay in salon</span><b>${pounds(sv.price - b.deposit)}</b></div>
         <div><span>Where</span><b>${esc(SALON.address)}</b></div>
       </div>
-      <div class="note">Demo: in the real version, ${esc(b.name.split(" ")[0])} would now get a confirmation ${b.email ? "email and " : ""}text${b.sms ? ", plus a reminder 24h before" : ""}, with an “Add to calendar” link. The salon sees this booking instantly in its <a href="/demos/salon/admin">dashboard</a>.</div>
+      <div class="wa">
+        <div class="wa-head"><span class="wa-dot"></span>WhatsApp · Willow &amp; Thames</div>
+        <div class="wa-msg">Hi ${esc(b.name.split(" ")[0])}, you're booked in at Willow &amp; Thames ✂️<br>
+          <b>${esc(sv.name)}</b> with ${getStaff(b.staff).name}<br>${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })} at ${minToTime(b.start)}<br>
+          Deposit ${pounds(b.deposit)} paid, ${pounds(sv.price - b.deposit)} to pay on the day.<br>Need to change it? Reply here.<span class="wa-time">now ✓✓</span></div>
+        ${b.sms ? `<div class="wa-msg">Reminder: see you tomorrow at ${minToTime(b.start)} 😊<span class="wa-time">the day before</span></div>` : ""}
+      </div>
+      <div class="note">Demo: this is the WhatsApp message ${esc(b.name.split(" ")[0])} would get${b.sms ? ", plus the reminder the day before" : ""}. The salon sees the booking and the deposit instantly in its <a href="/demos/salon/admin">dashboard</a>. No commission to any booking app.</div>
     </div>`;
   summary("Done", true, closeBooking);
   foot.querySelector(".sum").innerHTML = "&nbsp;";

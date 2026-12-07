@@ -35,7 +35,13 @@ const STAFF = [
     bio: "Sharp fades, classic gents' cuts and relaxed short styles for everyone. Saturday mornings book up fast." },
 ];
 
-const STORE_KEY = "wt_demo_bookings_v1";
+const STORE_KEY = "wt_demo_bookings_v2";
+
+// Deposit taken at online booking, to stop no-shows. Refundable up to 24h before.
+const depositFor = (price) => (price >= 60 ? 20 : 10);
+// What a booking marketplace app would typically take on a new client found through it.
+// Used only to show the salon what booking on its own website saves.
+const MARKETPLACE_FEE = 0.2;
 
 /* ---------- helpers ---------- */
 const pad = (n) => String(n).padStart(2, "0");
@@ -72,7 +78,7 @@ function resetDemo() {
   return loadBookings();
 }
 
-// Fill the next 10 days with plausible bookings so the calendar looks real.
+// Fill the past 3 weeks and the next 10 days with plausible bookings so the calendar and monthly totals look real.
 function seedBookings() {
   const names = ["Sarah Mitchell", "James Carter", "Olivia Hughes", "Chloe Bennett", "Daniel Wright", "Hannah Price",
     "Lucy Turner", "Mark Ellis", "Grace Fowler", "Amelia Shaw", "Ben Collins", "Sophie Ward", "Ella Brooks", "Harry Dean"];
@@ -80,7 +86,7 @@ function seedBookings() {
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const out = [];
   const today = new Date();
-  for (let i = 0; i < 10; i++) {
+  for (let i = -21; i < 10; i++) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
     const k = dateKey(d);
     const h = hoursFor(k);
@@ -98,6 +104,7 @@ function seedBookings() {
               name: names[Math.floor(rnd() * names.length)],
               phone: "07700 900" + String(100 + Math.floor(rnd() * 899)), email: "",
               source: rnd() < 0.65 ? "website" : "phone",
+              newClient: rnd() < 0.35,
             });
             t += sv.dur;
           }
@@ -106,6 +113,7 @@ function seedBookings() {
       }
     });
   }
+  out.forEach((b) => { if (b.source === "website") b.deposit = depositFor(getService(b.service).price); });
   return out;
 }
 
