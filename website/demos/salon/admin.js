@@ -25,6 +25,19 @@ function render() {
     <div class="stat"><small>Booked online</small><b>${appts.length ? Math.round((online / appts.length) * 100) : 0}%</b></div>
     <div class="stat"><small>Next 7 days</small><b>${week}</b></div>`;
 
+  // this month: what booking on its own website earns the salon
+  const month = cur.slice(0, 7);
+  const monthOnline = all.filter((b) => b.type === "booking" && b.date.startsWith(month) && b.source === "website");
+  const deposits = monthOnline.reduce((s, b) => s + (b.deposit || 0), 0);
+  const newOnline = monthOnline.filter((b) => b.newClient);
+  const saved = Math.round(newOnline.reduce((s, b) => s + getService(b.service).price, 0) * MARKETPLACE_FEE);
+  const monthName = parseKey(cur).toLocaleDateString("en-GB", { month: "long" });
+  $("month").innerHTML = `
+    <div><small>${monthName}: booked online</small><b>${monthOnline.length}</b></div>
+    <div><small>Deposits secured</small><b>£${deposits}</b></div>
+    <div><small>Commission saved</small><b>£${saved}</b></div>
+    <p>${newOnline.length} new clients found you online this month. Through a booking marketplace app, about ${Math.round(MARKETPLACE_FEE * 100)}% of each of their bills would have gone in commission. Here it stays with you.</p>`;
+
   // calendar
   const h = hoursFor(cur);
   const wd = parseKey(cur).getDay();
@@ -150,6 +163,8 @@ function openView(id) {
         <div><span>When</span><b>${niceDate(b.date, { weekday: "short", day: "numeric", month: "short" })}, ${minToTime(b.start)}–${minToTime(b.start + b.dur)}</b></div>
         <div><span>Stylist</span><b>${st.name}</b></div>
         <div><span>Price</span><b>£${sv.price}</b></div>
+        ${b.deposit ? `<div><span>Deposit</span><b>£${b.deposit} paid online</b></div>` : ""}
+        ${b.newClient ? `<div><span>Client</span><b>New client, first visit</b></div>` : ""}
         <div><span>Mobile</span><b>${esc(b.phone) || "–"}</b></div>
         ${b.email ? `<div><span>Email</span><b>${esc(b.email)}</b></div>` : ""}
         <div><span>Booked via</span><b>${b.source === "website" ? "Website (online)" : "Phone / in salon"}</b></div>
@@ -160,7 +175,7 @@ function openView(id) {
         <button class="btn danger small" id="v-del">Cancel booking</button>
         <button class="btn small" id="v-close">Close</button>
       </div>`;
-    $("v-remind").onclick = () => toast(`Reminder text sent to ${b.name.split(" ")[0]} (demo).`);
+    $("v-remind").onclick = () => toast(`WhatsApp reminder sent to ${b.name.split(" ")[0]} (demo).`);
   }
   $("v-close").onclick = close;
   $("v-del").onclick = () => askConfirm(
