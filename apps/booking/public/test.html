@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget test page</title>
+  <meta name="robots" content="noindex">
+  <style>
+    /* Deliberately aggressive site styles: the widget must not be affected by them. */
+    body { font-family: Georgia, serif; margin: 40px; background: #fff; }
+    button { all: unset; background: hotpink; padding: 10px 16px; cursor: pointer; margin-right: 8px; }
+    .stats, .month, .opt, .btn { border: 5px solid red !important; }
+  </style>
+</head>
+<body>
+  <h1>Pretend salon website</h1>
+  <p>This page stands in for a client's own site. It loads the widget with one script tag.</p>
+  <button data-rb-book>Book now</button>
+  <button data-rb-book data-rb-service="bal">Book a balayage</button>
+  <button data-rb-book data-rb-staff="tom">Book with Tom</button>
+  <script src="/widget.js" data-salon="willow-thames" defer></script>
+</body>
+</html>
