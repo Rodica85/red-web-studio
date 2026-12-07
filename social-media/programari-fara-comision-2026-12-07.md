@@ -3,7 +3,9 @@
 Demo: https://www.redwebstudio.com/demos/salon/ (programare cu avans + mesaj WhatsApp)
 Panou salon: https://www.redwebstudio.com/demos/salon/admin (avansuri încasate, comision economisit)
 
-**Preț lunar: [PREȚ — de stabilit de Rodica].** Până atunci, în mesaje: „discutăm”, fără sumă.
+**Preț lunar: £29 pe lună pe salon** (stabilit de Rodica, 2026-12-07), preț fix, indiferent câte persoane lucrează.
+Reper: Booksy £40 + £5/persoană; Fresha ~£9.95/persoană + 20% pe clienții noi; Treatwell 35% + TVA pe clienții noi.
+Primul mesaj la contacte noi rămâne fără preț; prețul se spune după ce răspund.
 
 ## Înainte de primul client (de făcut când cineva spune „da”)
 Demo-ul ține programările doar în browser. Pentru un client real trebuie construite:
@@ -48,5 +50,11 @@ Regula de trimitere rămâne: max 2–3 WhatsApp-uri reci pe zi; primul mesaj la
 
 ## Când întreabă „cât costă?”
 - Site-ul (dacă nu au): Starter £349, plătit o dată.
-- Programările: [PREȚ — de stabilit de Rodica] pe lună. Până e stabilit: „vă trimit prețul exact după ce vedem câte persoane lucrează în salon și ce servicii aveți”.
-- Argumentul: întrebați câți clienți noi le vin pe lună prin aplicație. Panoul din demo arată cât rămâne la ei.
+- Programările: **£29 pe lună**, preț fix pentru tot salonul, oricâte persoane lucrează.
+- Argumentul: un client nou de £50 prin Treatwell vă costă ~£21 comision. Doi clienți noi pe lună și abonamentul s-a plătit singur. Panoul din demo arată cât rămâne la ei.
+
+**Română**
+> Programările online costă £29 pe lună, preț fix pentru tot salonul, oricâte persoane lucrează. Fără comision pe clienții noi. Doar un client nou prin Treatwell vă costă cam £21, deci abonamentul se plătește din primele 1–2 cliente. Vreți să vă arăt la telefon cum ar arăta pentru salonul vostru?
+
+**English**
+> Online booking is £29 a month, one fixed price for the whole salon, however many people work there. No commission on new clients. One new client through Treatwell costs you about £21, so it pays for itself with the first one or two. Shall I show you on a quick call how it would look for your salon?
