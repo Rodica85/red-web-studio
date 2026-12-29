@@ -28,7 +28,6 @@ INK_MUTE = (139, 131, 120)    # --ink-mute
 ACCENT = (200, 69, 59)        # --accent  #C8453B
 ACCENT_DEEP = (139, 47, 38)   # --accent-deep
 ACCENT_TINT = (251, 234, 231) # --accent-tint
-SAGE = (95, 122, 90)          # --sage  #5F7A5A
 BORDER = (229, 223, 213)      # --border
 
 def font(name, size):
@@ -45,7 +44,6 @@ f_tagline = font("WorkSans-Bold.ttf", 16)
 f_head    = font("Lora-Bold.ttf", 74)
 f_sub     = font("WorkSans-Regular.ttf", 30)
 f_pill    = font("WorkSans-Bold.ttf", 30)
-f_chip    = font("WorkSans-Bold.ttf", 22)
 
 img = Image.new("RGB", (W, H), CREAM)
 draw = ImageDraw.Draw(img)
@@ -99,7 +97,7 @@ draw.text((MARGIN, hy + 230),
           "Custom websites with a built-in AI assistant.",
           font=f_sub, fill=INK_SOFT)
 
-# --- Bottom row: URL pill + feature chip ---
+# --- Bottom row: URL pill (no price on the card) ---
 by = 524
 # URL pill (terracotta, cream text)
 url = "redwebstudio.com"
@@ -109,15 +107,6 @@ pill_w = tw + pad_x * 2
 ph = 60
 draw.rounded_rectangle([MARGIN, by, MARGIN + pill_w, by + ph], radius=30, fill=ACCENT)
 draw.text((MARGIN + pad_x, by + pad_y), url, font=f_pill, fill=PAPER)
-
-# Feature chip (sage outline)
-chip = "Websites from £349"
-chx = MARGIN + pill_w + 26
-chip_tw = draw.textbbox((0, 0), chip, font=f_chip)[2]
-draw.rounded_rectangle([chx, by + 6, chx + chip_tw + 50, by + ph - 6],
-                       radius=24, outline=SAGE, width=2)
-draw.ellipse([chx + 18, by + 24, chx + 30, by + 36], fill=SAGE)
-draw.text((chx + 42, by + 16), chip, font=f_chip, fill=INK_SOFT)
 
 # --- Save ---
 for out in ("website/og-image.png", "docs/og-image.png"):
